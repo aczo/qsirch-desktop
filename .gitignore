@@ -1,0 +1,6 @@
+# Build artifacts
+/target
+
+# Editor / OS leftovers
+*.swp
+.DS_Store

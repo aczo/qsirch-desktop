@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Qsirch search
+GenericName=QNAP file search
+Comment=Search files and emails on a QNAP NAS
+# The binary must be on PATH (e.g. ~/.local/bin/qsirch-desktop).
+Exec=qsirch-desktop
+# Menu icon: install packaging/qsirch-search.png into the icon theme
+# (see install steps), e.g. ~/.local/share/icons/hicolor/128x128/apps/.
+Icon=qsirch-search
+Terminal=false
+# StartupNotify=true makes the desktop session hand the new window an
+# XDG activation token (DESKTOP_STARTUP_ID on X11), which egui-winit
+# applies at window creation. That is the only activation Cinnamon-style
+# window managers grant to freshly mapped windows; without it the window
+# opens unfocused and every client-side focus request is refused.
+StartupNotify=true
+Categories=Utility;Network;Filesystem;
+Keywords=qnap;qsirch;search;files;
