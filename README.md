@@ -33,25 +33,20 @@ get a sortable table of results; everything else lives behind a gear icon.
   [--password PASS] [-k|--insecure]`, with `QNAP_URL`, `QNAP_USER` and
   `QNAP_PASSWORD` as environment fallbacks.
 
-## Building
+## Prebuilt versions
 
-Requires a Rust stable toolchain (edition 2024, i.e. rustc ≥ 1.85).
+Ready-to-run binaries for x86-64 live in the repository:
 
-```bash
-cargo build --release
-```
+| Platform | File | Notes |
+|---|---|---|
+| Linux | `dist/linux/qsirch-desktop` | Built and tested on X11 (Cinnamon), also verified through remote X sessions via xrdp |
+| Windows | `dist/windows/qsirch-desktop.exe` | Tested on Windows x86-64; GUI subsystem, so no console window opens next to the app |
 
-The binary lands in `target/release/qsirch-desktop`.
+Both are built from this source with the commands in the build sections below.
+The unit tests are platform-independent and run everywhere.
 
-- `cargo test` runs the unit tests (no network access needed).
-- Live integration tests against a real NAS are opt-in and skip silently
-  without configuration: `QNAP_TEST_URL=http://<your-nas>:8080 cargo test --
-  --ignored`. No NAS address or credential ever lives in the source.
-
-**Keep `vendor/egui-winit`.** It is a patched copy of egui-winit 0.38.1 that
-adds the missing `NamedKey::AltGraph` mapping; without it, AltGr key presses
-are misread as cursor-left moves while composing characters. The
-`[patch.crates-io]` entry in `Cargo.toml` points at it.
+The executables are unsigned: Windows SmartScreen may warn on first run (see
+*Installing on Windows*).
 
 ## Installing on Linux
 
@@ -59,8 +54,10 @@ are misread as cursor-left moves while composing characters. The
 
    ```bash
    mkdir -p ~/.local/bin
-   cp target/release/qsirch-desktop ~/.local/bin/
+   cp dist/linux/qsirch-desktop ~/.local/bin/
    ```
+
+   (If you built from source instead, use `target/release/qsirch-desktop`.)
 
 2. **Menu entry.** Install the bundled desktop file; `StartupNotify=true` is
    important: it makes the session hand the new window an XDG activation token,
@@ -70,15 +67,15 @@ are misread as cursor-left moves while composing characters. The
 
    ```bash
    mkdir -p ~/.local/share/applications
-   cp packaging/qsirch-search.desktop ~/.local/share/applications/
+   cp packaging/linux/qsirch-search.desktop ~/.local/share/applications/
    ```
 
 3. **Menu icon:**
 
    ```bash
    mkdir -p ~/.local/share/icons/hicolor/128x128/apps ~/.local/share/pixmaps
-   cp packaging/qsirch-search.png ~/.local/share/icons/hicolor/128x128/apps/
-   cp packaging/qsirch-search.png ~/.local/share/pixmaps/
+   cp packaging/linux/qsirch-search.png ~/.local/share/icons/hicolor/128x128/apps/
+   cp packaging/linux/qsirch-search.png ~/.local/share/pixmaps/
    ```
 
    Then refresh the caches so the menu picks up the new entry and icon:
@@ -99,38 +96,68 @@ are misread as cursor-left moves while composing characters. The
    mode-0600 plaintext file — disable that fallback in settings if you prefer
    a session-only password over any plaintext copy.
 
-## Platforms
+## Installing on Windows
 
-Built and tested on **Linux** (X11 with Cinnamon; also verified through remote
-X sessions via xrdp). The unit tests are platform-independent and run
-everywhere.
+No installer needed — copy `dist/windows/qsirch-desktop.exe` wherever you
+like (e.g. `%LOCALAPPDATA%\Programs\qsirch-search\`) and run it.
 
-Windows and macOS have not been tested. The UI layer (egui/eframe) and the
-HTTP layer (reqwest) are cross-platform, so porting concentrates on the few
-pieces that assume a Linux desktop:
+- Requires Windows x86-64 (10 or 11).
+- The executable is unsigned, so SmartScreen may show *"Windows protected your
+  PC"* on first run: *More info → Run anyway*.
+- The password is stored in the Windows Credential Manager; settings live in
+  `%APPDATA%\qsirch-desktop`.
 
-1. **Password storage** — `src/settings.rs` speaks the freedesktop Secret
-   Service (gnome-keyring / KWallet) over D-Bus, which is Linux-only. Use the
-   Windows Credential Manager (`keyring` crate or the `windows` crate) on
-   Windows and the Keychain (`security-framework`) on macOS, hidden behind the
-   same small API (`load_password` / `save_password` / `clear_password`) and
-   gated with `#[cfg(target_os = "linux")]`.
-2. **Window focus** — the start-up focus retry and the `StartupNotify=true`
-   desktop entry exist for X11 window managers with focus-stealing prevention.
-   Windows/macOS activate new windows normally, so those parts simply do not
-   apply; the in-app focus retry works unchanged everywhere.
-3. **Icons** — embed the icon into the executable/bundle: on Windows via a
-   `build.rs` using `winres`/`embed-resource` (`.ico` derived from
-   `packaging/qsirch-search.png`); on macOS build a `.app` bundle with an
-   `.icns` (from `iconutil`) referenced by `Info.plist`.
-4. **Build** — with rustup installed, `cargo build --release` produces
-   `qsirch-desktop.exe` (Windows) or a plain executable (macOS, optionally
-   wrapped into a `.app` with `cargo-bundle`/`cargo-packager`). There are no
-   other Linux-specific build dependencies.
+## Build steps for Linux
 
-Expect the usual porting effort — conditional compilation for the keyring
-backend, per-platform icons and manual smoke testing; none of it is covered by
-CI here.
+Requires a Rust stable toolchain (edition 2024, i.e. rustc ≥ 1.85).
+
+```bash
+cargo build --release
+```
+
+The binary lands in `target/release/qsirch-desktop`.
+
+- `cargo test` runs the unit tests (no network access needed).
+- Live integration tests against a real NAS are opt-in and skip silently
+  without configuration: `QNAP_TEST_URL=http://<your-nas>:8080 cargo test --
+  --ignored`. No NAS address or credential ever lives in the source.
+
+**Keep `vendor/egui-winit`.** It is a patched copy of egui-winit 0.38.1 that
+adds the missing `NamedKey::AltGraph` mapping; without it, AltGr key presses
+are misread as cursor-left moves while composing characters. The
+`[patch.crates-io]` entry in `Cargo.toml` points at it.
+
+## Build steps for Windows
+
+**On Windows** (with rustup installed):
+
+```powershell
+cargo build --release
+# → target\release\qsirch-desktop.exe
+```
+
+**Cross-building from Linux** (one-time toolchain setup, then the plain cargo
+command; the same repository requirements above apply):
+
+```bash
+# Debian/Ubuntu:
+sudo apt-get install -y gcc-mingw-w64-x86-64
+rustup target add x86_64-pc-windows-gnu
+
+cargo build --release --target x86_64-pc-windows-gnu
+# → target/x86_64-pc-windows-gnu/release/qsirch-desktop.exe
+```
+
+For any Windows target, `build.rs` embeds `packaging/windows/qsirch-search.ico`
+and the version metadata into the executable, and `src/main.rs` carries the
+GUI-subsystem flag so no console window appears next to the app.
+
+## MacOS
+
+Not implemented beyond the shared core: `src/platform/other.rs` provides the
+storage stub (session-only password, or the plaintext fallback file when the
+settings allow it), and a proper release would still need an `.icns` built
+from `packaging/linux/qsirch-search.png` plus a `.app` bundle step.
 
 ## Configuration and data locations
 
