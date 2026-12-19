@@ -1,8 +1,10 @@
 # Qsirch search
 
-A small desktop app (Rust + [egui](https://github.com/emilk/egui)) for searching the
+A small, fast (unlike web QSirch) desktop app (Rust + [egui](https://github.com/emilk/egui)) for searching the
 files and e-mails indexed by **Qsirch** on a QNAP NAS. One screen: type a query,
 get a sortable table of results; everything else lives behind a gear icon.
+
+![Qsirch search on Windows](media/qsirch-desktop.jpg)
 
 ## Features
 
