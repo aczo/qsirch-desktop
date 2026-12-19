@@ -173,3 +173,7 @@ from `packaging/linux/qsirch-search.png` plus a `.app` bundle step.
 
 Everything stays local: no telemetry, no analytics, and the only network
 traffic is the Qsirch API on the NAS you configure.
+
+## License
+
+Released under the MIT License — see [LICENSE](LICENSE).
