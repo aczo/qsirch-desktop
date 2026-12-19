@@ -5,6 +5,12 @@
 //! parameters and font sizes are configured in a settings window (gear icon,
 //! top right) and persisted via `settings.rs` (password in the OS keyring).
 
+// GUI subsystem on Windows: no console window next to the app. The `eprintln!`
+// diagnostics stay harmless — with detached std handles std silently discards
+// writes instead of failing.
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+
+mod platform;
 mod qnap;
 mod settings;
 
@@ -231,7 +237,7 @@ impl QsirchApp {
         if args.insecure {
             settings.insecure = true;
         }
-        let (stored, store, keyring_error) = settings::load_password();
+        let (stored, store, keyring_error) = platform::load_password();
         // Explicit --password wins; otherwise a stored (keyring/file)
         // password is preferred over the legacy QNAP_PASSWORD env var.
         let (password, store) = if !args.password.is_empty() {
@@ -428,17 +434,17 @@ impl QsirchApp {
         let mut ok = self.settings.save().is_ok();
         let password = self.draft_password.clone();
         if password.is_empty() {
-            settings::clear_password();
+            platform::clear_password();
             self.password = String::new();
             self.store = "—";
             self.keyring_error = None;
         } else {
             let (backend, err) =
-                settings::save_password(&password, self.settings.allow_password_file);
+                platform::save_password(&password, self.settings.allow_password_file);
             self.store = backend;
             self.keyring_error = err;
             self.password = password;
-            if backend == settings::BACKEND_NONE {
+            if backend == platform::BACKEND_NONE {
                 ok = false;
             }
         }
@@ -537,9 +543,11 @@ impl QsirchApp {
                 );
                 if let Some(err) = &self.keyring_error {
                     ui.colored_label(ERROR_COLOR, format!("Keyring error: {err}"));
-                    if err.contains("platform storage")
-                        || err.contains("SS error")
-                        || err.contains("collection")
+                    let lowered = err.to_lowercase();
+                    if lowered.contains("platform storage")
+                        || lowered.contains("ss error")
+                        || lowered.contains("collection")
+                        || lowered.contains("object locked")
                     {
                         ui.colored_label(
                             ui.visuals().weak_text_color(),

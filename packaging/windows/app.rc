@@ -1,0 +1,5 @@
+// Windows resource script: main application icon.
+// Used by build.rs (winres) automatically; also usable manually:
+//   windres -O coff app.rc app.res && ... (see packaging/windows/README or docs)
+#include <windows.h>
+1 ICON "qsirch-search.ico"

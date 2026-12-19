@@ -7,11 +7,29 @@ edition = "2024"
 eframe = "0.38.1"
 # monochrome_emoji_fonts bundles Noto Emoji, which provides the gear glyph (U+2699).
 egui = { version = "0.38.1", features = ["monochrome_emoji_fonts"] }
-secret-service = { version = "5.2", features = ["crypto-rust"] }
 reqwest = { version = "0.13.5", features = ["blocking"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 url = "2.5.9"
+
+# Password storage and other OS specifics live in src/platform/<os>.rs;
+# their dependencies are target-gated so each platform pulls only what it
+# needs.
+
+[target.'cfg(target_os = "linux")'.dependencies]
+secret-service = { version = "5.2", features = ["crypto-rust"] }
+
+[target.'cfg(windows)'.dependencies]
+# keyring 4.x requires the `v1` (or `cli`) feature; `v1` provides the classic
+# Entry API. On this target it pulls in only the Windows Credential Manager
+# store — keyring's other store dependencies are target-gated internally.
+keyring = { version = "4.2", default-features = false, features = ["v1"] }
+
+# winres is built unconditionally: build.rs needs it whenever the *target*
+# is Windows, including cross-compiles from a Linux host (it then drives the
+# mingw windres/ar). build.rs no-ops on non-Windows targets.
+[build-dependencies]
+winres = "0.1"
 
 [profile.release]
 strip = true
