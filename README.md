@@ -42,7 +42,7 @@ Ready-to-run binaries for x86-64 live in the repository:
 | Platform | File | Notes |
 |---|---|---|
 | Linux | `dist/linux/qsirch-desktop` | Built and tested on X11 (Cinnamon), also verified through remote X sessions via xrdp |
-| Windows | `dist/windows/qsirch-desktop.exe` | Tested on Windows x86-64; GUI subsystem, so no console window opens next to the app |
+| Windows | `dist/windows/qsirch-desktop.exe` | Tested on Windows x86-64 |
 
 Both are built from this source with the commands in the build sections below.
 The unit tests are platform-independent and run everywhere.
